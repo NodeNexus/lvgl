@@ -37,6 +37,7 @@
 static void lv_refr_join_area(void);
 static void refr_invalid_areas(void);
 static void refr_sync_areas(void);
+static void reshape_off_screen_buf(lv_draw_buf_t * off_screen, const lv_draw_buf_t * on_screen);
 static void refr_area(const lv_area_t * area_p, int32_t y_offset);
 static void refr_configured_layer(lv_layer_t * layer);
 static void refr_obj_and_children(lv_layer_t * layer, lv_obj_t * top_obj);
@@ -646,6 +647,9 @@ static void refr_sync_areas(void)
             off_screen2 = disp_refr->buf_1;
             on_screen = disp_refr->buf_2;
         }
+
+        reshape_off_screen_buf(off_screen, on_screen);
+        reshape_off_screen_buf(off_screen2, on_screen);
     }
 
     uint32_t hor_res = lv_display_get_horizontal_resolution(disp_refr);
@@ -685,6 +689,19 @@ static void refr_sync_areas(void)
     /*Clear sync areas*/
     lv_ll_clear(&disp_refr->sync_areas);
     LV_PROFILER_REFR_END;
+}
+
+/**
+ * Give an off-screen buffer the shape of the on-screen buffer.
+ * They differ if the resolution, rotation, or color format was changed since the
+ * off-screen buffer was rendered.
+ * @param off_screen    the buffer to reshape
+ * @param on_screen     the buffer that was rendered the last time
+ */
+static void reshape_off_screen_buf(lv_draw_buf_t * off_screen, const lv_draw_buf_t * on_screen)
+{
+    lv_draw_buf_reshape(off_screen, on_screen->header.cf, on_screen->header.w, on_screen->header.h,
+                        disp_refr->stride_is_auto ? LV_STRIDE_AUTO : off_screen->header.stride);
 }
 
 /**

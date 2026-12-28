@@ -265,6 +265,30 @@ void test_refr_triple_buffer_sync(void)
     ASSERT_PX_EQ(REFR_COLOR_RED, refr_buf_px(refr_ctx.buf[2], 10, 10));
 }
 
+void test_refr_sync_areas_after_rotation(void)
+{
+    refr_disp_create(64, 32, LV_COLOR_FORMAT_XRGB8888, LV_DISPLAY_RENDER_MODE_DIRECT, 2, 32);
+    /*Use buffers whose stride follows the resolution*/
+    lv_display_create_draw_buffers(refr_ctx.disp, 2, 0, LV_DISPLAY_RENDER_MODE_DIRECT);
+    refr_screen_set_color(REFR_COLOR_BLACK);
+    refr_rect_create(refr_screen(), 0, 40, 20, 20, REFR_COLOR_RED);
+    lv_display_set_rotation(refr_ctx.disp, LV_ROTATION_90);
+
+    /*Only the buffer rendered in this frame gets the rotated shape*/
+    refr_frame();
+
+    /*The other buffer needs that shape too before it's synchronized*/
+    const lv_draw_buf_t * next_buf = refr_ctx.disp->buf_act;
+    lv_area_t other = {0, 0, 9, 9};
+    lv_refr_clear_invalid_areas(refr_ctx.disp);
+    lv_inv_area(refr_ctx.disp, &other);
+    refr_frame();
+
+    ASSERT_PX_EQ(REFR_COLOR_BLACK, refr_buf_px(next_buf, 10, 30));
+    ASSERT_PX_EQ(REFR_COLOR_RED, refr_buf_px(next_buf, 10, 50));
+    ASSERT_PX_EQ(REFR_COLOR_BLACK, refr_buf_px(next_buf, 25, 50));
+}
+
 void test_refr_sync_waits_for_a_frame_to_render(void)
 {
     refr_disp_create(64, 64, LV_COLOR_FORMAT_XRGB8888, LV_DISPLAY_RENDER_MODE_DIRECT, 2, 64);
