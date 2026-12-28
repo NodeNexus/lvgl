@@ -497,9 +497,14 @@ static void flush_cb(lv_display_t * disp, const lv_area_t * area, uint8_t * colo
             src_h = lv_area_get_height(area);
             src_stride = lv_draw_buf_get_stride(lv_display_get_draw_buf_interface(disp), lv_area_get_width(area), cf);
             rotated_area = *area;
+            lv_area_move(&rotated_area, -disp->offset_x, -disp->offset_y);
         }
 
         lv_display_rotate_area(disp, &rotated_area);
+
+        /* The offset belongs to the not rotated framebuffer, so add it only after the rotation*/
+        lv_area_move(&rotated_area, disp->offset_x, disp->offset_y);
+
         const uint32_t dest_stride = lv_draw_buf_get_stride(lv_display_get_draw_buf_interface(disp),
                                                             lv_area_get_width(&rotated_area), cf);
         const size_t buf_size = dest_stride * lv_area_get_height(&rotated_area);
